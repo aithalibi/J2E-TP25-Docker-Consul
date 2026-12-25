@@ -1,0 +1,42 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    consul:
+      host: ${SPRING_CLOUD_CONSUL_HOST:consul}
+      port: ${SPRING_CLOUD_CONSUL_PORT:8500}
+      discovery:
+        enabled: ${SPRING_CLOUD_CONSUL_DISCOVERY_ENABLED:true}
+        register: true
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+        instance-id: ${spring.application.name}:${server.port}
+        prefer-ip-address: true
+    gateway:
+      discovery:
+        locator:
+          # /service-client/** and /service-voiture/** are routed automatically
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # Friendly shortcuts in front of the discovery locator
+        - id: client-shortcut
+          uri: lb://service-client
+          predicates:
+            - Path=/api/client/**
+        - id: voiture-shortcut
+          uri: lb://service-voiture
+          predicates:
+            - Path=/api/voiture/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
